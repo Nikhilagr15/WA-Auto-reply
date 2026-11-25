@@ -18,6 +18,7 @@ import {
   type Mode,
   type Rule,
 } from './src/autoReply';
+import { RuleOptions, chatScopeLabels } from './src/RuleOptions';
 
 const sections = ['Rules', 'History', 'Settings'] as const;
 const modes: { value: Mode; label: string }[] = [
@@ -31,6 +32,12 @@ const newRule: Rule = {
   trigger: '',
   reply: '',
   enabled: true,
+  chatScope: 'direct',
+  senderName: '',
+  groupName: '',
+  startTime: '',
+  endTime: '',
+  useVariables: false,
 };
 
 export default function App() {
@@ -52,7 +59,11 @@ function DashboardScreen() {
 
   const refresh = useCallback(async () => {
     if (!autoReply) {
-      setError('Auto reply requires the Android app.');
+      setError('Open this project in the Android app.');
+      return;
+    }
+    if (typeof autoReply.saveRuleV3 !== 'function') {
+      setError('Install the latest Android build to edit Phase 3 rules.');
       return;
     }
     try {
@@ -176,6 +187,7 @@ function DashboardScreen() {
                 maxLength={2000}
                 style={styles.input}
               />
+              <RuleOptions rule={draft} disabled={busy} onChange={setDraft} />
               <View style={styles.row}>
                 <Text style={styles.body}>Enabled</Text>
                 <Switch
@@ -195,15 +207,7 @@ function DashboardScreen() {
                   onPress={() => {
                     if (autoReply) {
                       const native = autoReply;
-                      changeRule(() =>
-                        native.saveRule(
-                          draft.id || null,
-                          draft.mode,
-                          draft.trigger,
-                          draft.reply,
-                          draft.enabled,
-                        ),
-                      );
+                      changeRule(() => native.saveRuleV3(draft));
                     }
                   }}
                 />
@@ -235,6 +239,14 @@ function DashboardScreen() {
                     {rule.enabled ? 'Enabled' : 'Disabled'}
                   </Text>
                   <Text style={styles.body}>{rule.reply}</Text>
+                  <Text style={styles.body}>
+                    {chatScopeLabels[rule.chatScope]}
+                    {rule.groupName ? ` · ${rule.groupName}` : ''}
+                    {rule.senderName ? ` · From ${rule.senderName}` : ''}
+                    {rule.startTime
+                      ? ` · ${rule.startTime}–${rule.endTime} daily`
+                      : ''}
+                  </Text>
                   <View style={styles.row}>
                     <Button
                       label="Edit"

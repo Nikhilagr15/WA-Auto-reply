@@ -2,12 +2,20 @@ import { NativeModules } from 'react-native';
 
 export type Mode = 'exact' | 'contains' | 'regex';
 
+export type ChatScope = 'direct' | 'group' | 'all';
+
 export type Rule = {
   id: string;
   mode: Mode;
   trigger: string;
   reply: string;
   enabled: boolean;
+  chatScope: ChatScope;
+  senderName: string;
+  groupName: string;
+  startTime: string;
+  endTime: string;
+  useVariables: boolean;
 };
 
 export type Dashboard = {
@@ -24,13 +32,7 @@ export type Dashboard = {
 export const autoReply:
   | {
       dashboard(): Promise<Dashboard>;
-      saveRule(
-        id: string | null,
-        mode: Mode,
-        trigger: string,
-        reply: string,
-        enabled: boolean,
-      ): Promise<void>;
+      saveRuleV3(rule: Rule): Promise<void>;
       deleteRule(id: string): Promise<void>;
     }
   | undefined = NativeModules.AutoReply;

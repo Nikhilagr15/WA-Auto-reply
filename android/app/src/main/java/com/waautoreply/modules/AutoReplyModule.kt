@@ -8,6 +8,7 @@ import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.ReactApplicationContext
 import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
+import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.uimanager.ViewManager
 import com.waautoreply.database.AppDatabase
 import com.waautoreply.database.ReplyRule
@@ -29,6 +30,12 @@ class AutoReplyModule(private val context: ReactApplicationContext) :
                 putString("trigger", rule.trigger)
                 putString("reply", rule.reply)
                 putBoolean("enabled", rule.enabled)
+                putString("chatScope", rule.chatScope)
+                putString("senderName", rule.senderName.orEmpty())
+                putString("groupName", rule.groupName.orEmpty())
+                putString("startTime", rule.startTime.orEmpty())
+                putString("endTime", rule.endTime.orEmpty())
+                putBoolean("useVariables", rule.useVariables)
             })
         }
 
@@ -53,10 +60,22 @@ class AutoReplyModule(private val context: ReactApplicationContext) :
     }
 
     @ReactMethod
-    fun saveRule(
-        id: String?, mode: String, trigger: String, reply: String, enabled: Boolean, promise: Promise,
-    ) = runOnDatabase(promise) { dao ->
-        val rule = ReplyRule(id?.toLong() ?: 0, mode, trigger, reply, enabled)
+    fun saveRuleV3(values: ReadableMap, promise: Promise) = runOnDatabase(promise) { dao ->
+        val id = values.optionalText("id")
+        val chatScope = values.getString("chatScope").orEmpty()
+        val rule = ReplyRule(
+            id = id?.toLong() ?: 0,
+            mode = values.getString("mode").orEmpty(),
+            trigger = values.getString("trigger").orEmpty(),
+            reply = values.getString("reply").orEmpty(),
+            enabled = values.getBoolean("enabled"),
+            chatScope = chatScope,
+            senderName = values.optionalText("senderName"),
+            groupName = if (chatScope == "group") values.optionalText("groupName") else null,
+            startTime = values.optionalText("startTime"),
+            endTime = values.optionalText("endTime"),
+            useVariables = values.getBoolean("useVariables"),
+        )
         RuleMatcher.validate(rule)
         if (id == null) {
             dao.insert(rule)
@@ -71,6 +90,9 @@ class AutoReplyModule(private val context: ReactApplicationContext) :
         dao.delete(id.toLong())
         promise.resolve(null)
     }
+
+    private fun ReadableMap.optionalText(field: String): String? =
+        getString(field)?.trim()?.takeIf { it.isNotEmpty() }
 
     private fun runOnDatabase(promise: Promise, operation: (RuleDao) -> Unit) {
         AppDatabase.worker.execute {

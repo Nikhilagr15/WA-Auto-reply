@@ -6,6 +6,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import com.waautoreply.database.AppDatabase
+import com.waautoreply.engine.IncomingMessage
 import com.waautoreply.engine.ReplyManager
 
 class WhatsAppNotificationService : NotificationListenerService() {
@@ -17,7 +18,6 @@ class WhatsAppNotificationService : NotificationListenerService() {
 
         val style = NotificationCompat.MessagingStyle
             .extractMessagingStyleFromNotification(notification) ?: return
-        if (style.isGroupConversation) return
 
         val message = style.messages.lastOrNull() ?: return
         val sender = message.person ?: return
@@ -47,12 +47,17 @@ class WhatsAppNotificationService : NotificationListenerService() {
         } else {
             null
         }
-        val conversationId = shortcutId ?: sbn.key
+        val incoming = IncomingMessage(
+            packageName = sbn.packageName,
+            conversationId = shortcutId ?: sbn.key,
+            timestamp = message.timestamp,
+            text = text,
+            senderName = sender.name?.toString(),
+            isGroup = style.isGroupConversation,
+            groupName = style.conversationTitle?.toString(),
+        )
         AppDatabase.worker.execute {
-            ReplyManager.dispatch(
-                applicationContext, sbn.packageName, conversationId,
-                message.timestamp, text, input, replyIntent,
-            )
+            ReplyManager.dispatch(applicationContext, incoming, input, replyIntent)
         }
     }
 

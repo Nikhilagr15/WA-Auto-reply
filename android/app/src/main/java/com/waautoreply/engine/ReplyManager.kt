@@ -9,33 +9,37 @@ import androidx.core.app.RemoteInput
 import com.waautoreply.database.AppDatabase
 import com.waautoreply.database.ReplyRecord
 import java.security.MessageDigest
+import java.util.Calendar
 
 object ReplyManager {
     fun dispatch(
         context: Context,
-        packageName: String,
-        conversationId: String,
-        timestamp: Long,
-        text: String,
+        message: IncomingMessage,
         input: RemoteInput,
         replyIntent: PendingIntent,
     ) {
         try {
             val now = System.currentTimeMillis()
-            if (now - timestamp > 60_000L) return
+            if (now - message.timestamp > 60_000L) return
             val dao = AppDatabase.get(context).rules()
-            val rule = dao.enabledRules().firstOrNull { RuleMatcher.matches(it, text) } ?: return
+            val receivedAt = Calendar.getInstance().apply { timeInMillis = message.timestamp }
+            val rule = dao.enabledRules().firstOrNull {
+                RuleMatcher.matches(it, message, receivedAt)
+            } ?: return
+            val reply = RuleMatcher.render(rule, message, receivedAt)
+            if (reply.isBlank()) return
             val fingerprint = MessageDigest.getInstance("SHA-256")
-                .digest("$packageName\u0000$conversationId\u0000$timestamp\u0000$text".toByteArray())
+                .digest(listOf(message.packageName, message.conversationId, message.timestamp.toString(), message.text)
+                    .joinToString("\u0000").toByteArray())
                 .joinToString("") { "%02x".format(it) }
 
-            val results = Bundle().apply { putCharSequence(input.resultKey, rule.reply) }
+            val results = Bundle().apply { putCharSequence(input.resultKey, reply) }
             val intent = Intent()
             RemoteInput.addResultsToIntent(arrayOf(input), intent, results)
             RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
 
             dao.pruneHistory(now - 30L * 24 * 60 * 60 * 1000)
-            if (dao.claim(ReplyRecord(fingerprint, packageName, rule.id, now)) == -1L) return
+            if (dao.claim(ReplyRecord(fingerprint, message.packageName, rule.id, now)) == -1L) return
             try {
                 replyIntent.send(context, 0, intent)
             } catch (_: PendingIntent.CanceledException) {

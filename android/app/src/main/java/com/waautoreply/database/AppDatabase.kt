@@ -12,6 +12,7 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.util.concurrent.Executors
 
@@ -22,6 +23,12 @@ data class ReplyRule(
     @ColumnInfo(name = "match_text") val trigger: String,
     val reply: String,
     val enabled: Boolean,
+    @ColumnInfo(defaultValue = "'direct'") val chatScope: String = "direct",
+    val senderName: String? = null,
+    val groupName: String? = null,
+    val startTime: String? = null,
+    val endTime: String? = null,
+    @ColumnInfo(defaultValue = "0") val useVariables: Boolean = false,
 )
 
 @Entity(tableName = "reply_history")
@@ -66,12 +73,23 @@ interface RuleDao {
     fun pruneHistory(cutoff: Long)
 }
 
-@Database(entities = [ReplyRule::class, ReplyRecord::class], version = 1, exportSchema = false)
+@Database(entities = [ReplyRule::class, ReplyRecord::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun rules(): RuleDao
 
     companion object {
         val worker = Executors.newSingleThreadExecutor()
+
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE reply_rules ADD COLUMN chatScope TEXT NOT NULL DEFAULT 'direct'")
+                db.execSQL("ALTER TABLE reply_rules ADD COLUMN senderName TEXT")
+                db.execSQL("ALTER TABLE reply_rules ADD COLUMN groupName TEXT")
+                db.execSQL("ALTER TABLE reply_rules ADD COLUMN startTime TEXT")
+                db.execSQL("ALTER TABLE reply_rules ADD COLUMN endTime TEXT")
+                db.execSQL("ALTER TABLE reply_rules ADD COLUMN useVariables INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         @Volatile
         private var instance: AppDatabase? = null
@@ -79,7 +97,7 @@ abstract class AppDatabase : RoomDatabase() {
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, AppDatabase::class.java, "auto-reply.db",
-            ).addCallback(object : Callback() {
+            ).addMigrations(MIGRATION_1_2).addCallback(object : Callback() {
                 override fun onCreate(db: SupportSQLiteDatabase) {
                     db.execSQL(
                         "INSERT INTO reply_rules (mode, match_text, reply, enabled) VALUES (?, ?, ?, ?)",
