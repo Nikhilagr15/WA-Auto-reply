@@ -109,6 +109,7 @@ android {
 }
 
 dependencies {
+    debugImplementation("com.google.android.gms:play-services-ads:25.5.0")
     implementation("androidx.core:core:1.17.0")
     implementation("androidx.room:room-runtime:2.8.0")
     kapt("androidx.room:room-compiler:2.8.0")

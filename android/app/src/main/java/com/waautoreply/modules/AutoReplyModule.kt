@@ -10,6 +10,7 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.uimanager.ViewManager
+import com.waautoreply.ads.adViewManagers
 import com.waautoreply.database.AppDatabase
 import com.waautoreply.database.ReplyRule
 import com.waautoreply.database.RuleDao
@@ -112,5 +113,5 @@ class AutoReplyPackage : ReactPackage {
         listOf(AutoReplyModule(context))
 
     override fun createViewManagers(context: ReactApplicationContext): List<ViewManager<*, *>> =
-        emptyList()
+        adViewManagers()
 }
