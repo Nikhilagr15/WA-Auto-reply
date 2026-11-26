@@ -92,6 +92,14 @@ android {
         versionName "1.0"
     }
     signingConfigs {
+        release {
+            storeFile file('wa-auto-reply-upload.keystore')
+            storeType 'PKCS12'
+            keyAlias 'wa-auto-reply'
+            storePassword providers.environmentVariable('WA_UPLOAD_STORE_PASSWORD').orNull
+            keyPassword providers.environmentVariable('WA_UPLOAD_KEY_PASSWORD')
+                .orElse(providers.environmentVariable('WA_UPLOAD_STORE_PASSWORD')).orNull
+        }
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -104,9 +112,7 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
