@@ -36,6 +36,10 @@ const styles = StyleSheet.create({
     borderTopColor: '#cad7d4',
     paddingVertical: 5,
   },
-  label: { color: '#566763', fontSize: 11, marginBottom: 2 },
+  label: {
+    color: '#566763',
+    fontSize: 11,
+    marginBottom: 2,
+  },
   banner: { width: 320, height: 50 },
 });

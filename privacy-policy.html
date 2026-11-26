@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy policy for the WA Auto Reply Android app.">
+  <title>Privacy Policy | WA Auto Reply</title>
+  <style>
+    :root { color-scheme: light; --ink: #102b28; --body: #304941; --green: #09634d; --line: #cfdfd7; --paper: #fff; --bg: #eaf2ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--body); background: var(--bg); font: 1rem/1.65 system-ui, sans-serif; }
+    header { background: var(--ink); color: white; padding: clamp(2rem, 6vw, 4.75rem) 1.25rem 2.25rem; }
+    .wrap { max-width: 49rem; margin-inline: auto; }
+    header p { margin: 0; color: #bbd9d0; }
+    .app { font-weight: 700; }
+    h1 { margin: .3rem 0 .4rem; font-size: clamp(2.3rem, 7vw, 3.75rem); letter-spacing: -.06em; line-height: 1.1; }
+    main { padding: 1.25rem 1.25rem 3rem; }
+    .summary { margin: 0 0 1rem; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: #dceee5; color: var(--ink); }
+    .policy { padding: clamp(1rem, 4vw, 2.35rem); border-radius: 1rem; border: 1px solid var(--line); background: var(--paper); }
+    section + section { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.5rem; }
+    h2 { margin: 0 0 .6rem; color: var(--ink); font-size: 1.35rem; line-height: 1.25; letter-spacing: -.02em; }
+    p { margin: 0 0 .85rem; }
+    p:last-child { margin-bottom: 0; }
+    ul { margin: .5rem 0 .9rem; padding-left: 1.35rem; }
+    li + li { margin-top: .45rem; }
+    a { color: var(--green); text-underline-offset: .18em; overflow-wrap: anywhere; }
+    a:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <p class="app">WA Auto Reply</p>
+      <h1>Privacy Policy</h1>
+      <p>Last updated <time datetime="2026-11-26">26 November 2026</time></p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="summary"><strong>WhatsApp message content stays on your device.</strong> The app uses Google Firebase for usage analytics and crash reporting, and Google AdMob for advertising.</p>
+
+    <article class="policy">
+      <section aria-labelledby="scope">
+        <h2 id="scope">Who this policy applies to</h2>
+        <p>This policy describes how Nikhil Gupta handles information in the WA Auto Reply Android app. The app works without a WA Auto Reply account and does not ask for your phone number or request GPS location.</p>
+      </section>
+
+      <section aria-labelledby="notifications">
+        <h2 id="notifications">Notification access and automatic replies</h2>
+        <p>Android’s Notification access permission allows the app to receive notifications, including in the background. WA Auto Reply filters for WhatsApp and WhatsApp Business. It uses notification details such as message text, sender or group name, and time to check your rules and send a matching reply through the original notification’s reply action. You can turn off this access in Android Settings. Turning it off stops automatic replies.</p>
+        <p>The app stores your rules, configured reply text, and reply history on the device. History records the app, rule, dispatch time, and a local message fingerprint used to prevent duplicate replies. The app does not upload incoming message content, sender or group names, rules, configured replies, or reply history to Firebase or AdMob. WhatsApp or WhatsApp Business delivers replies under its own privacy terms.</p>
+      </section>
+
+      <section aria-labelledby="google">
+        <h2 id="google">Analytics, crash reports, and advertising</h2>
+        <ul>
+          <li><strong>Google Analytics for Firebase</strong> receives app usage events, such as adding, editing, or deleting a rule and dispatching an automatic reply. It also processes app and device information and can estimate your city or region from your IP address. We use these reports to understand feature usage and improve the app.</li>
+          <li><strong>Firebase Crashlytics</strong> receives diagnostic information such as crash stack traces, app and Android versions, device information, and SDK installation identifiers. The app may also report a generic reply-processing error code. We use these reports to find and fix problems.</li>
+          <li><strong>Google AdMob</strong> may collect or receive IP addresses, device or advertising identifiers, ad and app interactions, and diagnostic information. Google uses this information to serve and measure ads and prevent fraud. Where applicable, Google’s User Messaging Platform presents ad privacy choices. When required, you can revisit them under <strong>Settings → Ad privacy options</strong>.</li>
+        </ul>
+        <p>Analytics and crash reporting run automatically in Firebase-configured builds. Learn how Google handles information in <a href="https://policies.google.com/privacy">Google’s Privacy Policy</a> and <a href="https://policies.google.com/technologies/partner-sites">Google’s policy for partner apps</a>.</p>
+      </section>
+
+      <section aria-labelledby="retention">
+        <h2 id="retention">Retention and deletion</h2>
+        <p>Rules stay on your device until you delete them or clear the app’s data. Reply history entries older than 30 days are removed during subsequent reply processing. To remove all local rules and history at once, clear WA Auto Reply’s storage in Android Settings or uninstall the app.</p>
+        <p>Clearing the app’s storage does not delete reports already sent to Google. Data held by Firebase or AdMob is subject to the applicable Google service settings and retention policies. For questions or requests about data already collected, use the contact below.</p>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Privacy contact</h2>
+        <p>For privacy questions or data requests, contact Nikhil Gupta at <strong>[privacy contact email]</strong>. Please do not include WhatsApp message contents in your request.</p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

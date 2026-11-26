@@ -118,17 +118,26 @@ export function RuleOptions({
 }
 
 const styles = StyleSheet.create({
-  fields: { gap: 8 },
+  fields: { gap: 9 },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  label: { color: '#34443e', fontSize: 14 },
-  option: { backgroundColor: '#e3ece7', borderRadius: 12, padding: 10 },
+  label: { color: '#34443e', fontSize: 13 },
+  option: {
+    backgroundColor: '#e3ece7',
+    borderRadius: 8,
+    paddingHorizontal: 9,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
   selected: { backgroundColor: '#ccefe0' },
   input: {
     borderColor: '#afc3b9',
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 10,
+    borderRadius: 8,
+    fontSize: 14,
+    minHeight: 44,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
     color: '#173d32',
   },
-  time: { flex: 1, minWidth: 100 },
+  time: { flex: 1, minWidth: 90 },
 });

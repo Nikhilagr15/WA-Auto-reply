@@ -24,11 +24,18 @@ import {
   type Rule,
 } from './src/autoReply';
 import { AdBanner } from './src/AdBanner';
+import { Icon, type IconName } from './src/Icon';
 import { NotificationAccessSheet } from './src/NotificationAccessSheet';
+import { supportPaymentUrl } from './src/support';
 import { RuleOptions, chatScopeLabels } from './src/RuleOptions';
 
 const exitBackWindowMs = 2000;
 const sections = ['Rules', 'History', 'Settings'] as const;
+const sectionIcons = {
+  Rules: 'rules',
+  History: 'history',
+  Settings: 'settings',
+} as const;
 const modes: { value: Mode; label: string }[] = [
   { value: 'exact', label: 'Exact' },
   { value: 'contains', label: 'Contains' },
@@ -147,6 +154,15 @@ function DashboardScreen() {
     }
   }
 
+  async function openSupportPayment() {
+    if (!supportPaymentUrl) return;
+    try {
+      await Linking.openURL(supportPaymentUrl);
+    } catch {
+      Alert.alert('Could not open UPI', 'Try again with a UPI app installed.');
+    }
+  }
+
   const openSettings = useCallback(async () => {
     try {
       await Linking.sendIntent(
@@ -222,10 +238,12 @@ function DashboardScreen() {
               (busy || pressed) && styles.disabled,
             ]}
           >
-            <Text style={styles.backText}>‹</Text>
+            <Icon name="back" color="#ffffff" size={20} />
           </Pressable>
         ) : (
-          <View style={styles.backSlot} />
+          <View style={[styles.backSlot, styles.brandIcon]}>
+            <Icon name="chat" color="#b6f0db" size={20} />
+          </View>
         )}
         <View style={styles.heroCopy}>
           <Text style={styles.title} accessibilityRole="header">
@@ -242,8 +260,8 @@ function DashboardScreen() {
               {!data
                 ? 'WhatsApp & WhatsApp Business'
                 : data.notificationAccess
-                ? 'Notification access enabled'
-                : 'Notification access needed'}
+                  ? 'Notification access enabled'
+                  : 'Notification access needed'}
             </Text>
           </View>
         </View>
@@ -253,6 +271,7 @@ function DashboardScreen() {
           <Button
             key={item}
             label={item}
+            icon={sectionIcons[item]}
             selected={section === item}
             tab
             disabled={busy}
@@ -282,6 +301,7 @@ function DashboardScreen() {
             {!data.notificationAccess && (
               <Button
                 label="Enable notification access"
+                icon="bell"
                 onPress={openSettings}
               />
             )}
@@ -340,6 +360,7 @@ function DashboardScreen() {
                 <View style={styles.row}>
                   <Button
                     label="Save rule"
+                    icon="save"
                     selected
                     disabled={
                       busy || !draft.trigger.trim() || !draft.reply.trim()
@@ -366,14 +387,15 @@ function DashboardScreen() {
                       style={styles.sectionTitle}
                       accessibilityRole="header"
                     >
-                      Rules
+                      Reply rules
                     </Text>
                     <Text style={styles.muted}>
                       {data.rules.filter(rule => rule.enabled).length} enabled
                     </Text>
                   </View>
                   <Button
-                    label="+ Add rule"
+                    label="Add rule"
+                    icon="add"
                     selected
                     onPress={() => setDraft({ ...newRule })}
                   />
@@ -386,61 +408,79 @@ function DashboardScreen() {
                     </Text>
                   </View>
                 )}
-                {data.rules.map(rule => (
-                  <View key={rule.id} style={styles.card}>
-                    <View style={styles.sectionBar}>
-                      <Text style={[styles.heading, styles.sectionText]}>
-                        {rule.trigger}
-                      </Text>
-                      <Text
-                        style={[styles.pill, rule.enabled && styles.pillActive]}
+                {data.rules.length > 0 && (
+                  <View style={styles.ruleList}>
+                    {data.rules.map((rule, index) => (
+                      <View
+                        key={rule.id}
+                        style={[
+                          styles.ruleRow,
+                          index > 0 && styles.ruleDivider,
+                        ]}
                       >
-                        {rule.enabled ? 'Enabled' : 'Paused'}
-                      </Text>
-                    </View>
-                    <Text style={styles.muted}>
-                      #{rule.id} · {rule.mode}
-                    </Text>
-                    <View style={styles.replyBubble}>
-                      <Text style={styles.body}>{rule.reply}</Text>
-                    </View>
-                    <Text style={styles.muted}>
-                      {chatScopeLabels[rule.chatScope]}
-                      {rule.groupName ? ` · ${rule.groupName}` : ''}
-                      {rule.senderName ? ` · From ${rule.senderName}` : ''}
-                      {rule.startTime
-                        ? ` · ${rule.startTime}–${rule.endTime} daily`
-                        : ''}
-                    </Text>
-                    <View style={styles.row}>
-                      <Button
-                        label="Edit"
-                        disabled={busy}
-                        onPress={() => setDraft(rule)}
-                      />
-                      <Button
-                        label="Delete"
-                        destructive
-                        disabled={busy}
-                        onPress={() =>
-                          Alert.alert('Delete rule?', rule.trigger, [
-                            { text: 'Cancel', style: 'cancel' },
-                            {
-                              text: 'Delete',
-                              style: 'destructive',
-                              onPress: () => {
-                                if (autoReply) {
-                                  const native = autoReply;
-                                  changeRule(() => native.deleteRule(rule.id));
-                                }
-                              },
-                            },
-                          ])
-                        }
-                      />
-                    </View>
+                        <View style={styles.sectionBar}>
+                          <Text style={[styles.heading, styles.sectionText]}>
+                            {rule.trigger}
+                          </Text>
+                          <Text
+                            style={[
+                              styles.pill,
+                              rule.enabled && styles.pillActive,
+                            ]}
+                          >
+                            {rule.enabled ? 'Enabled' : 'Paused'}
+                          </Text>
+                        </View>
+                        <View style={styles.replyPreview}>
+                          <Text style={styles.body}>{rule.reply}</Text>
+                        </View>
+                        <Text style={styles.muted}>
+                          #{rule.id} ·{' '}
+                          {modes.find(mode => mode.value === rule.mode)?.label}{' '}
+                          · {chatScopeLabels[rule.chatScope]}
+                          {rule.groupName ? ` · ${rule.groupName}` : ''}
+                          {rule.senderName ? ` · From ${rule.senderName}` : ''}
+                          {rule.startTime
+                            ? ` · ${rule.startTime}–${rule.endTime} daily`
+                            : ''}
+                        </Text>
+                        <View style={styles.ruleActions}>
+                          <Button
+                            label="Edit"
+                            plain
+                            icon="edit"
+                            disabled={busy}
+                            onPress={() => setDraft(rule)}
+                          />
+                          <Button
+                            label="Delete"
+                            icon="delete"
+                            destructive
+                            plain
+                            disabled={busy}
+                            onPress={() =>
+                              Alert.alert('Delete rule?', rule.trigger, [
+                                { text: 'Cancel', style: 'cancel' },
+                                {
+                                  text: 'Delete',
+                                  style: 'destructive',
+                                  onPress: () => {
+                                    if (autoReply) {
+                                      const native = autoReply;
+                                      changeRule(() =>
+                                        native.deleteRule(rule.id),
+                                      );
+                                    }
+                                  },
+                                },
+                              ])
+                            }
+                          />
+                        </View>
+                      </View>
+                    ))}
                   </View>
-                ))}
+                )}
               </>
             )}
           </>
@@ -451,7 +491,7 @@ function DashboardScreen() {
               <Text style={styles.sectionTitle} accessibilityRole="header">
                 Reply history
               </Text>
-              <Button label="Refresh" onPress={refresh} />
+              <Button label="Refresh" icon="refresh" onPress={refresh} />
             </View>
             {data.history.length === 0 && (
               <View style={styles.card}>
@@ -484,10 +524,15 @@ function DashboardScreen() {
               Notification access{' '}
               {data.notificationAccess ? 'enabled' : 'disabled'}
             </Text>
-            <Button label="Open Android settings" onPress={openSettings} />
+            <Button
+              label="Open Android settings"
+              icon="settings"
+              onPress={openSettings}
+            />
             {adConsent?.needsPrivacyOptions && (
               <Button
                 label="Ad privacy options"
+                icon="privacy"
                 onPress={openAdPrivacy}
                 disabled={openingAdPrivacy}
               />
@@ -503,10 +548,27 @@ function DashboardScreen() {
             )}
           </View>
         )}
+        {/* {section === 'Settings' &&
+          Platform.OS === 'android' &&
+          supportPaymentUrl && (
+            <View style={styles.card}>
+              <Text style={styles.heading}>Support development</Text>
+              <Text style={styles.body}>
+                Optional tip. All app features remain free. Your UPI app opens
+                so you can choose the amount and confirm the payment.
+              </Text>
+              <Button
+                label="Buy me a coffee"
+                icon="coffee"
+                selected
+                onPress={openSupportPayment}
+              />
+            </View>
+          )} */}
       </ScrollView>
-      {data && !draft && section === 'Rules' && adConsent?.canRequestAds && (
+      {/* {data && !draft && section === 'Rules' && adConsent?.canRequestAds && (
         <AdBanner />
-      )}
+      )} */}
       <NotificationAccessSheet
         visible={showAccessSheet === true && notificationAccess === false}
         onDismiss={() => setShowAccessSheet(false)}
@@ -526,6 +588,8 @@ function Button({
   disabled,
   tab,
   destructive,
+  plain,
+  icon,
 }: {
   label: string;
   onPress: () => void;
@@ -533,7 +597,14 @@ function Button({
   disabled?: boolean;
   tab?: boolean;
   destructive?: boolean;
+  plain?: boolean;
+  icon?: IconName;
 }) {
+  const foreground = destructive
+    ? '#842e27'
+    : selected && !tab
+      ? '#ffffff'
+      : '#123b30';
   return (
     <Pressable
       accessibilityRole={tab ? 'tab' : 'button'}
@@ -545,141 +616,150 @@ function Button({
         tab && styles.tab,
         selected && (tab ? styles.tabSelected : styles.selected),
         destructive && styles.destructive,
+        plain && styles.plainButton,
         (disabled || pressed) && styles.disabled,
       ]}
     >
-      <Text
-        style={[
-          styles.buttonText,
-          selected && !tab && styles.selectedText,
-          destructive && styles.destructiveText,
-        ]}
-      >
-        {label}
-      </Text>
+      {icon && <Icon name={icon} color={foreground} size={16} />}
+      <Text style={[styles.buttonText, { color: foreground }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#102b28' },
-  screen: { flex: 1, backgroundColor: '#eaf2ef' },
+  page: { flex: 1, backgroundColor: '#123b32' },
+  screen: { flex: 1, backgroundColor: '#e8efeb' },
   hero: {
-    backgroundColor: '#102b28',
-    paddingHorizontal: 22,
-
+    backgroundColor: '#123b32',
+    paddingHorizontal: 16,
+    paddingVertical: 9,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingTop: 6,
-    paddingBottom: 10,
-    gap: 12,
+    gap: 10,
   },
-  heroCopy: { flexShrink: 1, minWidth: 0, gap: 4 },
+  heroCopy: { flexShrink: 1, minWidth: 0, gap: 2 },
   backSlot: { width: 44, height: 44 },
-  back: {
+  back: { alignItems: 'center', justifyContent: 'center', borderRadius: 8 },
+  brandIcon: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
-    backgroundColor: '#24443d',
+    backgroundColor: '#205346',
+    borderRadius: 8,
   },
-  backText: {
-    color: '#ffffff',
-    fontSize: 30,
-    lineHeight: 34,
-    fontWeight: '600',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#ffffff',
-    letterSpacing: -0.5,
-  },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  online: { backgroundColor: '#72e2b3' },
-  offline: { backgroundColor: '#f4c781' },
-  heroDetail: {
-    flexShrink: 1,
-    color: '#b9d6cf',
-    fontSize: 14,
-    fontWeight: '500',
-  },
+  title: { fontSize: 19, fontWeight: '700', color: '#ffffff' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  statusDot: { width: 6, height: 6, borderRadius: 3 },
+  online: { backgroundColor: '#74e5b4' },
+  offline: { backgroundColor: '#ffc784' },
+  heroDetail: { flexShrink: 1, color: '#c1dcd2', fontSize: 12 },
   tabs: {
     flexDirection: 'row',
-    backgroundColor: '#dbe8e2',
-    borderRadius: 16,
-    marginHorizontal: 16,
-    marginTop: 14,
-    marginBottom: 4,
-    padding: 4,
-    gap: 4,
+    paddingHorizontal: 12,
+    backgroundColor: '#ffffff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#cad9d2',
   },
-  tab: { flex: 1, backgroundColor: 'transparent', paddingHorizontal: 4 },
-  tabSelected: { backgroundColor: '#ffffff', elevation: 1 },
+  tab: {
+    flex: 1,
+    paddingHorizontal: 4,
+    gap: 4,
+    backgroundColor: 'transparent',
+    borderRadius: 0,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabSelected: { borderBottomColor: '#09634d' },
   scroll: { flex: 1 },
   content: {
     paddingHorizontal: 16,
-    paddingTop: 16,
-    paddingBottom: 24,
-    gap: 14,
+    paddingTop: 14,
+    paddingBottom: 22,
+    gap: 12,
   },
   sectionBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 8,
   },
   sectionText: { flex: 1, minWidth: 0 },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '800',
-    color: '#102b28',
-    letterSpacing: -0.6,
-  },
-  heading: { fontSize: 18, fontWeight: '700', color: '#102b28' },
-  body: { fontSize: 15, lineHeight: 22, color: '#304941' },
-  muted: { fontSize: 13, lineHeight: 19, color: '#48605a' },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: '#102b28' },
+  heading: { fontSize: 15, fontWeight: '700', color: '#102b28' },
+  body: { fontSize: 14, lineHeight: 20, color: '#304941' },
+  muted: { fontSize: 12, lineHeight: 18, color: '#48605a' },
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   card: {
     backgroundColor: '#ffffff',
-    padding: 16,
-    borderRadius: 18,
+    padding: 14,
+    borderRadius: 12,
     borderColor: '#d3e1da',
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     gap: 10,
+  },
+  ruleList: {
+    backgroundColor: '#ffffff',
+    borderRadius: 10,
+    borderColor: '#d3e1da',
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  ruleRow: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 4, gap: 7 },
+  ruleDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: '#d3e1da',
+  },
+  ruleActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'flex-end',
+    gap: 6,
+  },
+  replyPreview: {
+    backgroundColor: '#f1f7f4',
+    borderRadius: 7,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
   },
   pill: {
     backgroundColor: '#eef1ef',
     color: '#4a5d56',
-    borderRadius: 12,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    fontSize: 12,
-    fontWeight: '700',
+    borderRadius: 7,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    fontSize: 11,
+    fontWeight: '600',
   },
-  pillActive: { color: '#075a44', backgroundColor: '#ccefe0' },
-  replyBubble: { borderRadius: 12, padding: 12, backgroundColor: '#e8f5ee' },
+  pillActive: { color: '#075a44', backgroundColor: '#d8f0e4' },
   button: {
-    backgroundColor: '#e3ece7',
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 12,
+    backgroundColor: '#e6efe9',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
     minHeight: 44,
     justifyContent: 'center',
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 5,
   },
-  buttonText: { fontWeight: '700', color: '#123b30', textAlign: 'center' },
+  buttonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    textAlign: 'center',
+    flexShrink: 1,
+  },
   selected: { backgroundColor: '#09634d' },
-  selectedText: { color: '#ffffff' },
   destructive: { backgroundColor: '#fbefec' },
-  destructiveText: { color: '#842e27' },
+  plainButton: { backgroundColor: 'transparent' },
   disabled: { opacity: 0.55 },
   input: {
+    fontSize: 14,
+    minHeight: 44,
     borderColor: '#afc3b9',
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 8,
     backgroundColor: '#f7faf8',
-    padding: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
     color: '#102b28',
   },
-  error: { color: '#842e27' },
+  error: { color: '#842e27', fontSize: 13 },
 });
