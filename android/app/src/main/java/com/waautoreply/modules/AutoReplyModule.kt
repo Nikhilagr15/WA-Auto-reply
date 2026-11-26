@@ -1,5 +1,7 @@
 package com.waautoreply.modules
 
+import android.app.Activity
+
 import androidx.core.app.NotificationManagerCompat
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.Arguments
@@ -10,11 +12,13 @@ import com.facebook.react.bridge.ReactContextBaseJavaModule
 import com.facebook.react.bridge.ReactMethod
 import com.facebook.react.bridge.ReadableMap
 import com.facebook.react.uimanager.ViewManager
+import com.waautoreply.ads.AdsConsent
 import com.waautoreply.ads.adViewManagers
 import com.waautoreply.database.AppDatabase
 import com.waautoreply.database.ReplyRule
 import com.waautoreply.database.RuleDao
 import com.waautoreply.engine.RuleMatcher
+import com.waautoreply.telemetry.AppTelemetry
 
 class AutoReplyModule(private val context: ReactApplicationContext) :
     ReactContextBaseJavaModule(context) {
@@ -55,6 +59,7 @@ class AutoReplyModule(private val context: ReactApplicationContext) :
                 "notificationAccess",
                 context.packageName in NotificationManagerCompat.getEnabledListenerPackages(context),
             )
+            putBoolean("telemetryAvailable", AppTelemetry.available(context))
             putArray("rules", rules)
             putArray("history", history)
         })
@@ -80,16 +85,54 @@ class AutoReplyModule(private val context: ReactApplicationContext) :
         RuleMatcher.validate(rule)
         if (id == null) {
             dao.insert(rule)
+            AppTelemetry.log(context, AppTelemetry.Event.RULE_CREATED)
         } else {
             require(dao.update(rule) == 1) { "This rule no longer exists." }
+            AppTelemetry.log(context, AppTelemetry.Event.RULE_EDITED)
         }
         promise.resolve(null)
     }
 
     @ReactMethod
     fun deleteRule(id: String, promise: Promise) = runOnDatabase(promise) { dao ->
-        dao.delete(id.toLong())
+        if (dao.delete(id.toLong()) > 0) {
+            AppTelemetry.log(context, AppTelemetry.Event.RULE_DELETED)
+        }
         promise.resolve(null)
+    }
+
+    @ReactMethod
+    fun prepareAds(promise: Promise) = runAdConsent(promise, AdsConsent::prepare)
+
+    @ReactMethod
+    fun showAdPrivacyOptions(promise: Promise) =
+        runAdConsent(promise, AdsConsent::showPrivacyOptions)
+
+    private fun runAdConsent(
+        promise: Promise,
+        operation: (Activity, () -> Unit) -> Unit,
+    ) {
+        val activity = context.currentActivity
+        if (activity == null) {
+            promise.reject("ADS_ACTIVITY_UNAVAILABLE", "Open the app to manage ads.")
+            return
+        }
+        activity.runOnUiThread {
+            if (activity.isFinishing || activity.isDestroyed) {
+                promise.reject("ADS_ACTIVITY_UNAVAILABLE", "Open the app to manage ads.")
+                return@runOnUiThread
+            }
+            try {
+                operation(activity) {
+                    promise.resolve(Arguments.createMap().apply {
+                        putBoolean("canRequestAds", AdsConsent.canRequestAds(context))
+                        putBoolean("needsPrivacyOptions", AdsConsent.needsPrivacyOptions(context))
+                    })
+                }
+            } catch (_: Exception) {
+                promise.reject("ADS_CONSENT_FAILED", "Could not load ad privacy settings.")
+            }
+        }
     }
 
     private fun ReadableMap.optionalText(field: String): String? =

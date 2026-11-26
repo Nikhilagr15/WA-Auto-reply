@@ -8,28 +8,29 @@ import android.widget.FrameLayout
 import com.facebook.react.uimanager.SimpleViewManager
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.react.uimanager.ViewManager
+import com.waautoreply.R
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
 import java.util.concurrent.CompletableFuture
 
-class AdBannerManager : SimpleViewManager<TestBannerView>() {
+class AdBannerManager : SimpleViewManager<BannerView>() {
     override fun getName() = "WAAdBanner"
 
-    override fun createViewInstance(context: ThemedReactContext): TestBannerView =
-        TestBannerView(context)
+    override fun createViewInstance(context: ThemedReactContext): BannerView =
+        BannerView(context)
 
-    override fun onDropViewInstance(view: TestBannerView) {
+    override fun onDropViewInstance(view: BannerView) {
         view.dispose()
         super.onDropViewInstance(view)
     }
 }
 
-class TestBannerView(context: ThemedReactContext) : FrameLayout(context) {
+class BannerView(context: ThemedReactContext) : FrameLayout(context) {
     private val banner = AdView(context).apply {
         setAdSize(AdSize.BANNER)
-        adUnitId = "ca-app-pub-3940256099942544/6300978111"
+        adUnitId = context.getString(R.string.admob_banner_unit_id)
     }
     private var disposed = false
     private var requested = false
@@ -40,11 +41,13 @@ class TestBannerView(context: ThemedReactContext) : FrameLayout(context) {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        if (requested || disposed) return
+        if (requested || disposed || !AdsConsent.canRequestAds(context)) return
         requested = true
         AdsInitialization.start(context).thenRun {
             Handler(Looper.getMainLooper()).post {
-                if (!disposed) banner.loadAd(AdRequest.Builder().build())
+                if (!disposed && AdsConsent.canRequestAds(context)) {
+                    banner.loadAd(AdRequest.Builder().build())
+                }
             }
         }
     }

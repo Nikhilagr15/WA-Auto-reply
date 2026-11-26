@@ -8,6 +8,7 @@ import android.util.Log
 import androidx.core.app.RemoteInput
 import com.waautoreply.database.AppDatabase
 import com.waautoreply.database.ReplyRecord
+import com.waautoreply.telemetry.AppTelemetry
 import java.security.MessageDigest
 import java.util.Calendar
 
@@ -50,8 +51,10 @@ object ReplyManager {
                 return
             }
             dao.markDispatched(fingerprint)
+            AppTelemetry.log(context, AppTelemetry.Event.REPLY_DISPATCHED)
         } catch (_: Exception) {
             Log.w("WAAutoReply", "Could not process a notification reply")
+            AppTelemetry.replyFailure(context)
         }
     }
 }

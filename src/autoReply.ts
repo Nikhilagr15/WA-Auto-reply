@@ -18,8 +18,14 @@ export type Rule = {
   useVariables: boolean;
 };
 
+export type AdConsent = {
+  canRequestAds: boolean;
+  needsPrivacyOptions: boolean;
+};
+
 export type Dashboard = {
   notificationAccess: boolean;
+  telemetryAvailable?: boolean;
   rules: Rule[];
   history: {
     id: string;
@@ -33,6 +39,8 @@ export const autoReply:
   | {
       dashboard(): Promise<Dashboard>;
       saveRuleV3(rule: Rule): Promise<void>;
+      prepareAds?(): Promise<AdConsent>;
+      showAdPrivacyOptions?(): Promise<AdConsent>;
       deleteRule(id: string): Promise<void>;
     }
   | undefined = NativeModules.AutoReply;

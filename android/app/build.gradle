@@ -2,6 +2,11 @@ apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "org.jetbrains.kotlin.kapt"
 apply plugin: "com.facebook.react"
+if (file("google-services.json").isFile()) {
+    apply plugin: "com.google.gms.google-services"
+    apply plugin: "com.google.firebase.crashlytics"
+}
+
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -109,10 +114,15 @@ android {
 }
 
 dependencies {
-    debugImplementation("com.google.android.gms:play-services-ads:25.5.0")
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-crashlytics")
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
+    implementation("com.google.android.ump:user-messaging-platform:4.0.0")
     implementation("androidx.core:core:1.17.0")
     implementation("androidx.room:room-runtime:2.8.0")
     kapt("androidx.room:room-compiler:2.8.0")
+    kapt("org.jetbrains.kotlin:kotlin-metadata-jvm:${rootProject.ext.kotlinVersion}")
     implementation("com.google.re2j:re2j:1.8")
 
     // The version of react-native is set by the React Native Gradle Plugin

@@ -4,6 +4,7 @@ import {
   AppState,
   BackHandler,
   Linking,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -17,11 +18,13 @@ import {
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import {
   autoReply,
+  type AdConsent,
   type Dashboard,
   type Mode,
   type Rule,
 } from './src/autoReply';
 import { AdBanner } from './src/AdBanner';
+import { NotificationAccessSheet } from './src/NotificationAccessSheet';
 import { RuleOptions, chatScopeLabels } from './src/RuleOptions';
 
 const exitBackWindowMs = 2000;
@@ -62,7 +65,11 @@ function DashboardScreen() {
   const [draft, setDraft] = useState<Rule>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [showAccessSheet, setShowAccessSheet] = useState<boolean>();
+  const [adConsent, setAdConsent] = useState<AdConsent>();
+  const [openingAdPrivacy, setOpeningAdPrivacy] = useState(false);
 
+  const checkedStartupAccess = useRef(false);
   const lastExitPress = useRef<number | undefined>(undefined);
   const canGoBack = draft !== undefined || section !== 'Rules';
   const goBack = useCallback(() => {
@@ -140,7 +147,7 @@ function DashboardScreen() {
     }
   }
 
-  async function openSettings() {
+  const openSettings = useCallback(async () => {
     try {
       await Linking.sendIntent(
         'android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS',
@@ -150,6 +157,52 @@ function DashboardScreen() {
         'Notification access',
         'Open Android Settings and search for Notification access.',
       );
+    }
+  }, []);
+
+  const notificationAccess = data?.notificationAccess;
+  useEffect(() => {
+    if (
+      Platform.OS !== 'android' ||
+      checkedStartupAccess.current ||
+      notificationAccess === undefined
+    ) {
+      return;
+    }
+
+    checkedStartupAccess.current = true;
+    setShowAccessSheet(!notificationAccess);
+  }, [notificationAccess]);
+
+  useEffect(() => {
+    if (showAccessSheet !== false || !autoReply?.prepareAds) return;
+    const request = autoReply.prepareAds();
+    let cancelled = false;
+    request.then(
+      consent => {
+        if (!cancelled) setAdConsent(consent);
+      },
+      () => {
+        if (!cancelled) setAdConsent(undefined);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [showAccessSheet]);
+
+  async function openAdPrivacy() {
+    if (!autoReply?.showAdPrivacyOptions || openingAdPrivacy) return;
+    setOpeningAdPrivacy(true);
+    try {
+      setAdConsent(await autoReply.showAdPrivacyOptions());
+    } catch {
+      Alert.alert(
+        'Ad privacy',
+        'Could not open ad privacy options. Try again.',
+      );
+    } finally {
+      setOpeningAdPrivacy(false);
     }
   }
 
@@ -432,13 +485,36 @@ function DashboardScreen() {
               {data.notificationAccess ? 'enabled' : 'disabled'}
             </Text>
             <Button label="Open Android settings" onPress={openSettings} />
+            {adConsent?.needsPrivacyOptions && (
+              <Button
+                label="Ad privacy options"
+                onPress={openAdPrivacy}
+                disabled={openingAdPrivacy}
+              />
+            )}
             <Text style={styles.body}>
               Rules and reply history are stored on this device.
             </Text>
+            {data.telemetryAvailable && (
+              <Text style={styles.muted}>
+                Firebase collects usage analytics, approximate city, and crash
+                reports. WhatsApp message content stays on this device.
+              </Text>
+            )}
           </View>
         )}
       </ScrollView>
-      {data && !draft && section === 'Rules' && <AdBanner />}
+      {data && !draft && section === 'Rules' && adConsent?.canRequestAds && (
+        <AdBanner />
+      )}
+      <NotificationAccessSheet
+        visible={showAccessSheet === true && notificationAccess === false}
+        onDismiss={() => setShowAccessSheet(false)}
+        onOpenSettings={() => {
+          setShowAccessSheet(false);
+          openSettings();
+        }}
+      />
     </View>
   );
 }

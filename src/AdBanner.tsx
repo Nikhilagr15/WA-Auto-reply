@@ -12,9 +12,7 @@ import {
 
 const manager = 'WAAdBanner';
 const NativeBanner =
-  __DEV__ &&
-  Platform.OS === 'android' &&
-  UIManager.getViewManagerConfig(manager)
+  Platform.OS === 'android' && UIManager.getViewManagerConfig(manager)
     ? requireNativeComponent<ViewProps>(manager)
     : null;
 
@@ -24,7 +22,7 @@ export function AdBanner() {
 
   return (
     <View style={styles.slot}>
-      <Text style={styles.label}>Test ad</Text>
+      <Text style={styles.label}>{__DEV__ ? 'Test ad' : 'Advertisement'}</Text>
       <NativeBanner style={styles.banner} />
     </View>
   );
